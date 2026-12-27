@@ -78,13 +78,13 @@ const TERMS = `These terms apply when you use this website or hire {brand} (“w
 
 ## 1. Projects and quotes
 
-- Before we start, we agree the scope, price and timeline of the project in writing.
+- Before we start, we agree the scope, price and timeline of the project in writing, usually in an agreement you sign online through a private link.
 - Quotes are valid for 14 days unless they say otherwise.
 - Work outside the agreed scope is quoted and charged separately.
 
 ## 2. Payment
 
-- Unless we agree otherwise, a 50% deposit is due before work begins and the balance before final files are released or a site or system goes live.
+- Unless we agree otherwise, a 70% deposit is due before work begins and the remaining 30% before final files are released or a site or system goes live.
 - Payments are in Ghana cedis by mobile money, bank transfer or an online payment link.
 - Fees for third-party services (domains, hosting, paid plugins, SMS or payment providers) are paid by you unless the quote includes them.
 
@@ -156,6 +156,10 @@ const PRIVACY = `This policy explains what personal information {brand} (“we�
 
 The contact form doesn’t store anything on this website. It opens WhatsApp or your email app with your message ready to send, so we receive only what you choose to send: usually your name, contact details and project details. WhatsApp and your email provider handle your message under their own privacy policies.
 
+## When you send a project brief
+
+The “Start a project” form is run by Tally, a form service based in the European Union. It sends your answers, and any files you upload, to Tally and to us. We use them only to prepare your quote and agreement. Tally keeps them under its own privacy policy; we keep a copy with Supabase (see below).
+
 ## When you’re our client
 
 To deliver and review your work, we keep:
@@ -163,6 +167,7 @@ To deliver and review your work, we keep:
 - your name, and your WhatsApp number if you give it to us;
 - the project title, our messages to you and the files we prepare for you;
 - the feedback, approvals and ratings you send through your private link;
+- the agreements we prepare for you and, when you sign one, your typed name, your drawn signature, the date and time, and your IP address and browser, as a record of the signature;
 - when your private link was first opened;
 - if you pay online for your files: your email address, the amount and the payment reference. Your card or Mobile Money details are entered on the payment provider’s own page; we never see or store them.
 
@@ -179,7 +184,7 @@ We don’t sell personal information or use it for advertising.
 
 ## Who we share it with
 
-Only the service providers that run this website and our work: Supabase (database and files), GitHub and Cloudflare (website hosting), WhatsApp or email when you use them to talk to us, and Paystack or SeevPlus when you pay online (they receive your name, email address and the amount, to take the payment). We may also share information when the law requires it.
+Only the service providers that run this website and our work: Supabase (database and files), GitHub and Cloudflare (website hosting), Tally (the project brief form), WhatsApp or email when you use them to talk to us, and Paystack or SeevPlus when you pay online (they receive your name, email address and the amount, to take the payment). We may also share information when the law requires it.
 
 ## How long we keep it
 
@@ -369,6 +374,7 @@ export const GROUPS: Group[] = [
       f('contact.eyebrow', 'Label', 'Contact'),
       f('contact.title', 'Title', 'Let’s turn your idea into reality.'),
       f('contact.lead', 'Intro', 'Tell me a little about what you need. I usually reply within a day.', 'text'),
+      f('contact.brief', 'Button: start a project brief', 'Starting a project? Fill in a project brief'),
       f('contact.name', 'Form: name label', 'Your name'),
       f('contact.need', 'Form: service label', 'What do you need?'),
       f('contact.other', 'Form: last service option', 'Something else'),
@@ -393,10 +399,10 @@ export const GROUPS: Group[] = [
       f('legal.eyebrow', 'Label above the title', 'Legal'),
       f('legal.updated', 'Date line', 'Last updated {date}', 'line', '{date} is replaced by the date below.'),
       f('terms.title', 'Terms: title', 'Terms of Service'),
-      f('terms.updated', 'Terms: last updated', '21 October 2026'),
+      f('terms.updated', 'Terms: last updated', '27 December 2026'),
       f('terms.body', 'Terms: text', TERMS, 'md', 'Use ## for a heading, - for a list item, **bold** and [link text](https://…). {brand}, {email}, {phone} and {location} are filled in from Settings.'),
       f('privacy.title', 'Privacy: title', 'Privacy Policy'),
-      f('privacy.updated', 'Privacy: last updated', '11 November 2026'),
+      f('privacy.updated', 'Privacy: last updated', '27 December 2026'),
       f('privacy.body', 'Privacy: text', PRIVACY, 'md', 'Use ## for a heading, - for a list item, **bold** and [link text](https://…). {brand}, {email}, {phone} and {location} are filled in from Settings.'),
     ],
   },
@@ -483,6 +489,77 @@ export const GROUPS: Group[] = [
       f('client.waApprove', 'WhatsApp message: approved', '✅ I approve this work.'),
       f('client.waReceived', 'WhatsApp message: files received', 'I have received the files.'),
       f('client.waChanges', 'WhatsApp message: changes', '✏️ I would like some changes.'),
+    ],
+  },
+  {
+    id: 'start',
+    title: 'Start a project page (project brief form)',
+    fields: [
+      f('start.eyebrow', 'Label', 'Start a project'),
+      f('start.title', 'Title', 'Tell me about your *project*.', 'hl', HL),
+      f('start.lead', 'Intro', 'Pick a service and answer a few questions. It takes about 5 minutes and you don’t need an account.', 'text'),
+      f('start.pick', 'Heading above the services', 'What do you need?'),
+      f('start.graphic', 'Service: graphic design', 'Graphic design'),
+      f('start.graphicText', 'Service: graphic design, short text', 'Flyers, social media posts, banners, menus, certificates and more.'),
+      f('start.logo', 'Service: logo', 'Logo & brand identity'),
+      f('start.logoText', 'Service: logo, short text', 'A logo, brand colours and fonts, or a full brand kit.'),
+      f('start.website', 'Service: website', 'Website'),
+      f('start.websiteText', 'Service: website, short text', 'Business, school, church or portfolio websites that work on every phone.'),
+      f('start.webapp', 'Service: web app', 'Web app or management system'),
+      f('start.webappText', 'Service: web app, short text', 'School, fees, records, stock or members systems with logins and reports.'),
+      f('start.store', 'Service: online store', 'Online store & payments'),
+      f('start.storeText', 'Service: online store, short text', 'Sell online with Mobile Money and card payments.'),
+      f('start.it', 'Service: IT support', 'IT support or training'),
+      f('start.itText', 'Service: IT support, short text', 'Repairs, setup, networks, data recovery and ICT lessons.'),
+      f('start.formTitle', 'Above the form ({service} is the chosen service)', 'Your brief: {service}'),
+      f('start.change', 'Button to pick another service', 'Choose another service'),
+      f('start.newTab', 'Link to open the form on its own', 'Form not loading? Open it in a new tab'),
+      f('start.stepsTitle', 'How it works: heading', 'How it works'),
+      f('start.steps', 'How it works: steps', 'Fill in your brief: about 5 minutes.\nI reply on WhatsApp within 24 hours with a quote.\nYou read and sign the agreement online.\nYou pay the deposit and work starts.', 'list', 'One step per line.'),
+      f('start.privacy', 'Note under the form', 'Your answers go to Trutech Business only, to prepare your quote and agreement. See our Privacy Policy.', 'text'),
+      f('start.other', 'Line for other requests', 'Something else? Send me a message instead.'),
+    ],
+  },
+  {
+    id: 'agreement',
+    title: 'Agreement page (private links)',
+    fields: [
+      f('agreement.private', 'Top bar', 'Private agreement'),
+      f('agreement.signTitle', 'Sign: title', 'Sign the agreement'),
+      f('agreement.signIntro', 'Sign: text', 'Read the agreement above. If you’re happy with it, sign below. You’ll be able to download a copy.', 'text'),
+      f('agreement.name', 'Sign: name label', 'Your full name'),
+      f('agreement.signature', 'Sign: signature label', 'Your signature'),
+      f('agreement.signatureHint', 'Sign: signature hint', 'Draw your signature with your finger or mouse.'),
+      f('agreement.clear', 'Sign: clear button', 'Clear'),
+      f('agreement.agree', 'Sign: checkbox', 'I have read this agreement, I agree to it, and I agree to sign it electronically.', 'text'),
+      f('agreement.signButton', 'Sign: button', 'Sign the agreement'),
+      f('agreement.signing', 'Sign: while sending', 'Signing…'),
+      f('agreement.signedTitle', 'After signing: title', 'Signed. Thank you!'),
+      f('agreement.signedText', 'After signing: text', 'Your signed agreement is below. Download a copy for your records, and let me know on WhatsApp so we can get started.', 'text'),
+      f('agreement.download', 'Download button', 'Download PDF'),
+      f('agreement.downloadHint', 'Note under the download button', 'Choose “Save as PDF” in the print window.'),
+      f('agreement.whatsapp', 'WhatsApp button', 'Tell Trutech on WhatsApp'),
+      f('agreement.declineLink', 'Decline: link', 'I don’t agree with this'),
+      f('agreement.declineTitle', 'Decline: title', 'Not happy with something?'),
+      f('agreement.declineText', 'Decline: text', 'Tell me what should change and I’ll send you a new agreement.', 'text'),
+      f('agreement.declineReason', 'Decline: reason label', 'What should change? (optional)'),
+      f('agreement.declineButton', 'Decline: button', 'Decline the agreement'),
+      f('agreement.declinedTitle', 'After declining: title', 'You declined this agreement.'),
+      f('agreement.declinedText', 'After declining: text', 'Thanks for letting me know. I’ll be in touch with a new one.', 'text'),
+      f('agreement.cancelled', 'Cancelled agreement', 'This agreement was cancelled. Please contact Trutech Business if you have questions.', 'text'),
+      f('agreement.foot', 'Note at the bottom', 'This agreement was prepared for you by Trutech Business. Please don’t share this link.', 'text'),
+      f('agreement.errorTitle', 'Link problem: title', 'We couldn’t open this agreement.'),
+      f('agreement.errIncomplete', 'Link problem: incomplete link', 'This link is incomplete. Please use the full link you were sent.', 'text'),
+      f('agreement.errNotFound', 'Link problem: not found', 'This agreement isn’t available. Please contact Trutech Business for a new link.', 'text'),
+      f('agreement.errExpired', 'Link problem: expired', 'This agreement has expired. Please contact Trutech Business for a new one.', 'text'),
+      f('agreement.errNetwork', 'Link problem: no connection', 'We couldn’t reach the server. Please check your connection and try again.', 'text'),
+      f('agreement.errName', 'Sign error: no name', 'Please type your full name.'),
+      f('agreement.errSignature', 'Sign error: no signature', 'Please draw your signature in the box.'),
+      f('agreement.errAgree', 'Sign error: box not ticked', 'Please tick the box to confirm you agree.'),
+      f('agreement.errClosed', 'Sign error: no longer open', 'This agreement can no longer be signed. Please reload the page.', 'text'),
+      f('agreement.errSend', 'Sign error: not sent', 'Sorry, that didn’t go through. Please check your connection and try again.', 'text'),
+      f('agreement.waSigned', 'WhatsApp message: signed', 'Hello Trutech Business, I have signed agreement {number}: {title}.', 'line', '{number} and {title} are filled in.'),
+      f('agreement.waDeclined', 'WhatsApp message: declined', 'Hello Trutech Business, I declined agreement {number}: {title}. What should change: {reason}', 'line', '{number}, {title} and {reason} are filled in.'),
     ],
   },
 ];

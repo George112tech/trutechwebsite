@@ -8,6 +8,8 @@ export const SUPABASE_URL = 'https://ypliibgdetwgbdlxjirg.supabase.co';
 export const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwbGlpYmdkZXR3Z2JkbHhqaXJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzAxNjQsImV4cCI6MjEwNzc0NjE2NH0.Ik9Rzgu0ILKq3l734kPGeNb5xouXXphUTp23Kw-g9mA';
 export const CLIENT_PORTAL_URL = `${SUPABASE_URL}/functions/v1/client-portal`;
+/** Project briefs from the Tally form, and signing agreements (supabase/functions/briefs). */
+export const BRIEFS_URL = `${SUPABASE_URL}/functions/v1/briefs`;
 
 export const STATUSES = ['Completed', 'Live', 'In development', 'Planned'] as const;
 export type Status = (typeof STATUSES)[number];

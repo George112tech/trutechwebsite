@@ -5,6 +5,7 @@ import { createClient, type Session } from '@supabase/supabase-js';
 import { CENTRED, CLIENT_PORTAL_URL, photoPos, photoPosStyle, STATUSES, SUPABASE_ANON_KEY, SUPABASE_URL, type PhotoPos } from '../lib/content';
 import { esc } from '../lib/render';
 import { DEFAULTS, GROUPS, type Field } from '../lib/texts';
+import { agreementDetail, agreementList, briefDetail, briefList, briefSettings, updateBriefBadge, wireBriefSettings, type Ctx } from './admin-briefs';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'trutech-admin' },
@@ -231,16 +232,19 @@ function setupGate() {
 
 async function route() {
   if (!session) return;
-  const [section = 'projects', id] = location.hash.replace(/^#\/?/, '').split('/');
+  const [section = 'projects', id] = location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) =>
     a.dataset.nav === section ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
   );
   main().innerHTML = skeleton(Boolean(id) || section === 'settings' || section === 'texts' || section === 'account');
+  updateBriefBadge(sb);
   main().setAttribute('aria-busy', 'true');
   window.scrollTo(0, 0);
   try {
     if (section === 'projects') await (id ? projectForm(id) : projectList());
     else if (section === 'clients') await (id ? clientDetail(id) : clientList());
+    else if (section === 'briefs') await (id ? briefDetail(ctx, id) : briefList(ctx));
+    else if (section === 'agreements') await (id ? agreementDetail(ctx, id) : agreementList(ctx));
     else if (section === 'settings') await settingsForm();
     else if (section === 'texts') await textsForm();
     else if (section === 'account') accountView();
@@ -251,6 +255,9 @@ async function route() {
     main().removeAttribute('aria-busy');
   }
 }
+
+/** What the briefs and agreements views need from here (admin-briefs.ts). */
+const ctx: Ctx = { sb, main, toast, friendly, route: () => route(), site: SITE };
 
 /** Placeholder shaped like the view that's loading: a list or a form. */
 function skeleton(form: boolean) {
@@ -534,7 +541,7 @@ async function projectForm(id: string) {
 /* ---------- payments (final deliveries) ---------- */
 
 type KeyInfo = { set: boolean; last4?: string; mode?: string; updated_at?: string };
-type SecretName = 'paystack_secret_key' | 'seevplus_secret_key' | 'seevplus_webhook_secret';
+type SecretName = 'paystack_secret_key' | 'seevplus_secret_key' | 'seevplus_webhook_secret' | 'tally_signing_secret';
 type PayKeys = Record<SecretName, KeyInfo>;
 const PROVIDERS: Record<string, string> = { paystack: 'Paystack', seevplus: 'SeevPlus' };
 const ghs = (n: unknown) => `GHS ${Number(n).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -587,6 +594,7 @@ const SECRET_LABELS: Record<SecretName, string> = {
   paystack_secret_key: 'Paystack secret key',
   seevplus_secret_key: 'SeevPlus secret key',
   seevplus_webhook_secret: 'SeevPlus signing secret',
+  tally_signing_secret: 'Tally signing secret',
 };
 
 function wirePaymentSettings() {
@@ -1186,8 +1194,10 @@ async function settingsForm() {
     <section class="card panel" data-paykeys><h2>Online payments</h2>
       <p class="hint">For final deliveries where the client pays before downloading (Client work → a link → Details). Keys are stored on the server, used only there, and never shown again: only their last 4 characters.</p>
       ${keys ? paymentSettings(keys) : '<p class="note-warn">Online payments aren’t switched on yet: the database update for payments hasn’t been run on Supabase.</p>'}
-    </section>`;
+    </section>
+    ${keys && 'tally_signing_secret' in keys ? briefSettings(s, keys.tally_signing_secret) : ''}`;
   wirePaymentSettings();
+  wireBriefSettings(ctx);
   // Each photo is saved on its own, straight after upload, so it never waits
   // for the rest of the form.
   const photoNames: Record<string, string> = { photo: 'Profile photo', aboutPhoto: 'About photo' };

@@ -57,6 +57,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         </div>
         <nav class="container adm-nav" aria-label="Admin">
           <a href="#/projects" data-nav="projects">Portfolio</a>
+          <a href="#/briefs" data-nav="briefs">Briefs <span class="badge" data-brief-badge hidden></span></a>
+          <a href="#/agreements" data-nav="agreements">Agreements</a>
           <a href="#/clients" data-nav="clients">Client work</a>
           <a href="#/texts" data-nav="texts">Site text</a>
           <a href="#/settings" data-nav="settings">Settings</a>
@@ -716,6 +718,102 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     border: 1px solid var(--amber, #fe5101);
     border-radius: var(--radius-sm);
     font-size: 0.9rem;
+  }
+  .adm-nav .badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--amber, #fe5101);
+    color: #000;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .adm-nav .badge[hidden] {
+    display: none;
+  }
+  .adm .facts,
+  .adm .answers {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0 0;
+  }
+  .adm .facts {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+  .adm .facts div {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .adm .facts dt,
+  .adm .answers dt {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .adm .facts dd,
+  .adm .answers dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .adm .answers div {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .adm .answers div:last-child {
+    border-bottom: 0;
+  }
+  .adm .files {
+    margin: 0 0 8px;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 6px;
+  }
+  .adm .clause {
+    display: grid;
+    gap: 8px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  .adm .clause-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .adm .clause-head input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 700;
+  }
+  .adm .clause-head .btn {
+    flex: none;
+    min-width: 44px;
+  }
+  .adm .clause-no {
+    flex: none;
+    width: 26px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  @media (max-width: 560px) {
+    .adm .clause-head {
+      flex-wrap: wrap;
+    }
+    .adm .clause-head input {
+      flex-basis: calc(100% - 40px);
+    }
+  }
+  .adm [data-terms] h3 {
+    margin: 22px 0 8px;
+    font-size: 1.1rem;
+  }
+  .adm .ag-preview {
+    padding: clamp(4px, 2vw, 16px);
   }
   .adm .file-row div {
     flex: 1 1 160px;
