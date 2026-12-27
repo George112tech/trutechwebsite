@@ -87,7 +87,8 @@ const right = links.slice(3);
   header.querySelectorAll('[data-nav] a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
   document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
 
-  // Theme toggle (dark by default). The theme is applied before paint by Base.astro.
+  // Theme toggle. Each visit opens dark; light lasts for the rest of this visit.
+  // The theme is applied before paint by Base.astro.
   const root = document.documentElement;
   const toggle = header.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
   const syncToggle = () => toggle.setAttribute('aria-pressed', String(root.dataset.theme === 'light'));
@@ -95,7 +96,7 @@ const right = links.slice(3);
     const next = root.dataset.theme === 'light' ? 'dark' : 'light';
     root.dataset.theme = next;
     try {
-      localStorage.setItem('theme', next);
+      sessionStorage.setItem('theme', next);
     } catch {}
     syncToggle();
   });
