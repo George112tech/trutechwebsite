@@ -77,9 +77,11 @@ const ogImage = new URL(`${base}brand/og.png`, Astro.site);
         root.classList.add('js');
         var saved = null;
         try {
-          saved = localStorage.getItem('theme');
+          // Every visit opens dark. Light mode lasts only for the visit
+          // (this tab) in which the visitor picks it.
+          saved = sessionStorage.getItem('theme');
+          localStorage.removeItem('theme'); // a choice saved by older versions
         } catch (e) {}
-        // The design is dark first; light only when the visitor picks it.
         root.dataset.theme = saved === 'light' ? 'light' : 'dark';
       })();
     </script>
