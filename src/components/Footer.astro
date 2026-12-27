@@ -1,8 +1,12 @@
 ---
-import { site, whatsappLink } from '../site';
-import Icon from './Icon.astro';
+import { footerContactHTML, socialIconsHTML, socialListHTML } from '../lib/contact';
+import { t } from '../lib/t';
+import { site } from '../site';
 import Logo from './Logo.astro';
 import Text from './Text.astro';
+// Contact details and socials are drawn by src/lib/contact.ts, so
+// src/scripts/contact.ts can redraw them when they change in the admin.
+const hello = t('brand.whatsappHello');
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const year = new Date().getFullYear();
 ---
@@ -11,19 +15,7 @@ const year = new Date().getFullYear();
     <div class="brand">
       <Logo lazy />
       <Text as="p" class="muted" k="brand.tagline" />
-      {
-        site.socials.length > 0 && (
-          <ul class="socials" aria-label="Social media">
-            {site.socials.map((s) => (
-              <li>
-                <a href={s.url} rel="me noopener" target="_blank" aria-label={`${s.label}: ${s.handle}`}>
-                  <Icon name={s.icon} size={18} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      <ul class="socials" aria-label="Social media" data-contact="social-icons" hidden={site.socials.length === 0} set:html={socialIconsHTML(site)} />
     </div>
     <nav aria-label="Footer">
       <Text as="h2" class="h" k="footer.explore" />
@@ -36,29 +28,12 @@ const year = new Date().getFullYear();
     </nav>
     <div>
       <Text as="h2" class="h" k="footer.contact" />
-      <ul>
-        {site.email && <li><a href={`mailto:${site.email}`}><Icon name="mail" size={18} /> {site.email}</a></li>}
-        {site.phone && <li><a href={`tel:${site.phone.replace(/\s/g, '')}`}><Icon name="phone" size={18} /> {site.phone}</a></li>}
-        {whatsappLink() && <li><a href={whatsappLink()}><Icon name="whatsapp" size={18} /> WhatsApp</a></li>}
-        <li class="muted"><Icon name="pin" size={18} /> {site.location}</li>
-      </ul>
+      <ul data-contact="footer-contact" data-hello={hello} set:html={footerContactHTML(site, hello)} />
     </div>
-    {
-      site.socials.length > 0 && (
-        <div>
-          <Text as="h2" class="h" k="footer.follow" />
-          <ul>
-            {site.socials.map((s) => (
-              <li>
-                <a href={s.url} rel="me noopener" target="_blank" aria-label={`${s.label}: ${s.handle}`}>
-                  {s.label} {s.handle}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )
-    }
+    <div data-contact-col="socials" hidden={site.socials.length === 0}>
+      <Text as="h2" class="h" k="footer.follow" />
+      <ul data-contact="social-list" set:html={socialListHTML(site)} />
+    </div>
   </div>
   <div class="container legal muted">
     <span>© {year} {site.brand}. <Text k="footer.rights" /></span>
@@ -117,8 +92,9 @@ const year = new Date().getFullYear();
     display: grid;
     gap: 2px;
   }
-  li,
-  li a {
+  /* :global so the lists still look right after src/scripts/contact.ts redraws them. */
+  .site-footer :global(li),
+  .site-footer :global(li a) {
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -126,14 +102,18 @@ const year = new Date().getFullYear();
     text-decoration: none;
     overflow-wrap: anywhere;
   }
-  li a:hover {
+  .site-footer :global(li a:hover) {
     color: var(--accent);
   }
   .socials {
     display: flex;
     gap: 10px;
   }
-  .socials a {
+  .socials[hidden],
+  [data-contact-col][hidden] {
+    display: none;
+  }
+  .socials :global(a) {
     justify-content: center;
     width: 44px;
     height: 44px;
@@ -144,7 +124,7 @@ const year = new Date().getFullYear();
       border-color 0.2s,
       color 0.2s;
   }
-  .socials a:hover {
+  .socials :global(a:hover) {
     border-color: var(--amber);
   }
   .legal {

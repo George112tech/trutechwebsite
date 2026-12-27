@@ -38,6 +38,3 @@ export const site = {
   /** Shown only once you add real ones. */
   testimonials: [] as { quote: string; name: string; role: string }[],
 };
-
-export const whatsappLink = (text = t('brand.whatsappHello')) =>
-  site.whatsapp ? `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}` : '';

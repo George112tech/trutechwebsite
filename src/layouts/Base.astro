@@ -94,10 +94,12 @@ const ogImage = new URL(`${base}brand/og.png`, Astro.site);
     {
       !bare && (
         <script>
+          import { liveContact } from '../scripts/contact';
           import { smoothScroll } from '../scripts/smooth';
           import { liveTexts } from '../scripts/texts';
           smoothScroll();
           liveTexts().catch(() => {});
+          liveContact().catch(() => {});
         </script>
       )
     }
