@@ -9,7 +9,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const hasChannel = Boolean(site.email || site.whatsapp);
 ---
 <Base title={t('contact.eyebrow')} description={t('contact.lead')}>
-  <PageHero eyebrow="contact.eyebrow" title="contact.title" lead="contact.lead" />
+  <PageHero eyebrow="contact.eyebrow" title="contact.title" lead="contact.lead">
+    <a class="btn btn-primary brief-link" href={base + 'start/'}><Text k="contact.brief" /> <Icon name="arrow" /></a>
+  </PageHero>
   <section class="section">
     <div class="container layout">
       <form
@@ -89,6 +91,9 @@ const hasChannel = Boolean(site.email || site.whatsapp);
   });
 </script>
 <style>
+  .brief-link {
+    margin-top: 8px;
+  }
   .layout {
     display: grid;
     gap: 48px;

@@ -1,0 +1,278 @@
+---
+// Start a project: the client picks a service and fills in the project brief,
+// a Tally form shown on this page (no account needed). The chosen service is
+// passed to the form, which then asks only that service's questions. Links
+// can choose the service in advance: /start/?service=logo (see SERVICES in
+// src/lib/agreements.ts for the names). Finished briefs reach the admin
+// (Briefs) through the briefs edge function.
+import Icon from '../components/Icon.astro';
+import PageHero from '../components/PageHero.astro';
+import Text from '../components/Text.astro';
+import Base from '../layouts/Base.astro';
+import { SERVICES, tallyUrl } from '../lib/agreements';
+import { t, tl } from '../lib/t';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const cards = SERVICES.map((s) => ({
+  ...s,
+  title: t(`start.${s.key}`),
+  text: t(`start.${s.key}Text`),
+  embed: tallyUrl(s, { embed: true, ref: 'website' }),
+  page: tallyUrl(s, { ref: 'website' }),
+}));
+---
+<Base title={t('start.eyebrow')} description={t('start.lead')}>
+  <PageHero eyebrow="start.eyebrow" title="start.title" lead="start.lead" />
+  <section class="section">
+    <div class="container layout">
+      <div>
+        <div class="pick" data-pick>
+          <Text as="h2" class="h2" k="start.pick" />
+          <ul class="services">
+            {
+              cards.map((s) => (
+                <li>
+                  <a class="service card" href={`?service=${s.slug}`} data-service={s.slug} data-embed={s.embed} data-page={s.page} data-title={s.title}>
+                    <span class="icon"><Icon name={s.icon} /></span>
+                    <span class="words">
+                      <strong>{s.title}</strong>
+                      <span>{s.text}</span>
+                    </span>
+                    <span class="go" aria-hidden="true"><Icon name="arrow" size={18} /></span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="other"><a href={base + 'contact/'}><Text k="start.other" /></a></p>
+        </div>
+
+        <div class="brief" data-brief hidden>
+          <div class="brief-head">
+            <h2 class="h2" data-brief-title data-template={t('start.formTitle')}></h2>
+            <button class="btn btn-ghost" type="button" data-change><Text k="start.change" /></button>
+          </div>
+          <div class="frame card" data-frame></div>
+          <p class="hint">
+            <a data-new-tab target="_blank" rel="noopener"><Text k="start.newTab" /></a>
+          </p>
+          <p class="hint"><Text k="start.privacy" /> <a href={base + 'privacy/'}>{t('footer.privacy')}</a></p>
+        </div>
+      </div>
+
+      <aside class="steps-col reveal">
+        <Text as="h2" k="start.stepsTitle" />
+        <ol class="steps">{tl('start.steps').map((step) => <li>{step}</li>)}</ol>
+      </aside>
+    </div>
+  </section>
+</Base>
+<script>
+  const pick = document.querySelector<HTMLElement>('[data-pick]')!;
+  const brief = document.querySelector<HTMLElement>('[data-brief]')!;
+  const frame = document.querySelector<HTMLElement>('[data-frame]')!;
+  const title = document.querySelector<HTMLElement>('[data-brief-title]')!;
+  const newTab = document.querySelector<HTMLAnchorElement>('[data-new-tab]')!;
+  const cards = [...document.querySelectorAll<HTMLAnchorElement>('[data-service]')];
+
+  type TallyWindow = Window & { Tally?: { loadEmbeds: () => void } };
+  let script: Promise<void> | null = null;
+  // Tally's own script sizes the form to fit, so there's no inner scroll bar.
+  const loadTally = () =>
+    (script ??= new Promise<void>((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'https://tally.so/widgets/embed.js';
+      s.async = true;
+      s.onload = s.onerror = () => resolve();
+      document.head.append(s);
+    }));
+
+  async function open(slug: string, focus: boolean) {
+    const card = cards.find((c) => c.dataset.service === slug);
+    if (!card) return close(false);
+    title.textContent = (title.dataset.template ?? '{service}').replace('{service}', card.dataset.title ?? '');
+    newTab.href = card.dataset.page!;
+    const iframe = document.createElement('iframe');
+    iframe.dataset.tallySrc = card.dataset.embed!;
+    iframe.title = card.dataset.title ?? 'Project brief';
+    iframe.width = '100%';
+    iframe.height = '700';
+    iframe.loading = 'eager';
+    iframe.setAttribute('frameborder', '0');
+    frame.replaceChildren(iframe);
+    pick.hidden = true;
+    brief.hidden = false;
+    if (focus) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      brief.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    await loadTally();
+    const tally = (window as TallyWindow).Tally;
+    if (tally) tally.loadEmbeds();
+    else if (!iframe.src) iframe.src = iframe.dataset.tallySrc!;
+  }
+
+  function close(focus: boolean) {
+    frame.replaceChildren();
+    brief.hidden = true;
+    pick.hidden = false;
+    if (focus) cards[0]?.focus();
+  }
+
+  const setService = (slug: string | null) => {
+    const url = new URL(location.href);
+    if (slug) url.searchParams.set('service', slug);
+    else url.searchParams.delete('service');
+    history.pushState({ service: slug }, '', url);
+  };
+
+  cards.forEach((card) =>
+    card.addEventListener('click', (e) => {
+      e.preventDefault();
+      setService(card.dataset.service!);
+      open(card.dataset.service!, true);
+    }),
+  );
+  document.querySelector('[data-change]')!.addEventListener('click', () => {
+    setService(null);
+    close(true);
+  });
+  const fromUrl = () => new URL(location.href).searchParams.get('service') ?? location.hash.slice(1);
+  addEventListener('popstate', () => (fromUrl() ? open(fromUrl(), false) : close(false)));
+  if (fromUrl()) open(fromUrl(), false);
+</script>
+<style>
+  .layout {
+    display: grid;
+    gap: 48px;
+  }
+  @media (min-width: 1000px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 64px;
+      align-items: start;
+    }
+  }
+  .h2 {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    margin: 0 0 20px;
+  }
+  .services {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  @media (min-width: 680px) {
+    .services {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .service {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+    transition:
+      border-color 0.2s,
+      transform 0.2s;
+  }
+  .service:hover,
+  .service:focus-visible {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .service .icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--amber);
+    color: var(--ink);
+  }
+  .words {
+    display: grid;
+    gap: 4px;
+  }
+  .words strong {
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+  }
+  .words span {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .go {
+    color: var(--accent);
+  }
+  .other {
+    margin: 20px 0 0;
+  }
+  .brief-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .brief-head .h2 {
+    margin: 0;
+  }
+  .brief-head .h2:focus {
+    outline: none;
+  }
+  .frame {
+    padding: clamp(8px, 2vw, 20px);
+    background: #000;
+    min-height: 420px;
+  }
+  .frame iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+  .hint {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin: 12px 0 0;
+  }
+  .steps-col h2 {
+    font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+    margin-top: 0;
+  }
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    display: grid;
+    gap: 16px;
+  }
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    align-items: start;
+    line-height: 1.5;
+  }
+  .steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+</style>

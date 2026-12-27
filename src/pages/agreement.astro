@@ -1,0 +1,468 @@
+---
+// Agreements. Each client gets a private link like /agreement/#<token>,
+// prepared in the admin (Briefs → agreement). The page asks the briefs edge
+// function for the agreement, shows it, and lets the client sign it (typed
+// name and a drawn signature) or decline it. "Download PDF" prints it.
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
+import Base from '../layouts/Base.astro';
+import { AGREEMENT_CSS } from '../lib/agreements';
+import { t } from '../lib/t';
+import { DEFAULTS } from '../lib/texts';
+import { site } from '../site';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const words = Object.fromEntries(
+  Object.keys(DEFAULTS)
+    .filter((k) => k.startsWith('agreement.'))
+    .map((k) => [k.slice('agreement.'.length), t(k)]),
+);
+const party = { brand: site.brand, owner: site.owner, location: site.location, phone: site.phone, email: site.email };
+---
+<Base title="Your agreement" noindex bare>
+  <Fragment set:html={`<style>${AGREEMENT_CSS}</style>`} />
+  <div class="shell" data-words={JSON.stringify(words)} data-party={JSON.stringify(party)}>
+    <header class="top">
+      <div class="container bar">
+        <a href={base} aria-label="Trutech Business home"><Logo /></a>
+        <span class="secure"><Icon name="lock" size={16} /> {t('agreement.private')}</span>
+      </div>
+    </header>
+
+    <section class="container page" data-state="loading" aria-busy="true">
+      <p class="sr-only" role="status">Opening your agreement…</p>
+      <div aria-hidden="true">
+        <span class="skel skel-line" style="width: 160px"></span>
+        <span class="skel skel-title"></span>
+        <span class="skel skel-line" style="width: 85%; margin-top: 24px"></span>
+        <span class="skel skel-line" style="width: 70%"></span>
+        <span class="skel skel-line" style="width: 78%"></span>
+      </div>
+    </section>
+
+    <section class="container state" data-state="error" hidden>
+      <h1>{t('agreement.errorTitle')}</h1>
+      <p class="lead" data-error>{t('agreement.errIncomplete')}</p>
+      <a class="btn btn-primary" href={base + 'contact/'}>{t('client.errorButton')}</a>
+    </section>
+
+    <div class="container page" data-state="ready" hidden>
+      <div class="banner" data-banner role="status" hidden>
+        <h2 data-banner-title></h2>
+        <p data-banner-text></p>
+        <div class="actions" data-after hidden>
+          <button class="btn btn-primary" type="button" data-print><Icon name="download" /> {t('agreement.download')}</button>
+          <a class="btn btn-ghost" data-wa target="_blank" rel="noopener" hidden><Icon name="whatsapp" /> {t('agreement.whatsapp')}</a>
+        </div>
+        <p class="hint" data-after hidden>{t('agreement.downloadHint')}</p>
+      </div>
+
+      <article class="agreement card" data-agreement></article>
+
+      <section class="sign card" data-sign hidden>
+        <h2>{t('agreement.signTitle')}</h2>
+        <p class="muted">{t('agreement.signIntro')}</p>
+        <form data-sign-form novalidate>
+          <div class="field">
+            <label for="s-name">{t('agreement.name')}</label>
+            <input id="s-name" name="name" autocomplete="name" maxlength="160" required />
+          </div>
+          <div class="field">
+            <span class="label" id="s-pad-label">{t('agreement.signature')}</span>
+            <div class="pad-wrap">
+              <canvas class="pad" data-pad role="img" aria-labelledby="s-pad-label" aria-describedby="s-pad-hint"></canvas>
+              <button class="btn btn-ghost clear" type="button" data-clear>{t('agreement.clear')}</button>
+            </div>
+            <p class="hint" id="s-pad-hint">{t('agreement.signatureHint')}</p>
+          </div>
+          <label class="check"><input type="checkbox" name="agree" /> <span>{t('agreement.agree')}</span></label>
+          <p class="error" role="alert" data-sign-error hidden></p>
+          <button class="btn btn-primary" type="submit" data-sign-submit>{t('agreement.signButton')}</button>
+        </form>
+
+        <details class="decline">
+          <summary>{t('agreement.declineLink')}</summary>
+          <form data-decline-form novalidate>
+            <p class="muted">{t('agreement.declineText')}</p>
+            <div class="field">
+              <label for="d-reason">{t('agreement.declineReason')}</label>
+              <textarea id="d-reason" name="reason" rows="3" maxlength="2000"></textarea>
+            </div>
+            <p class="error" role="alert" data-decline-error hidden></p>
+            <button class="btn btn-ghost" type="submit">{t('agreement.declineButton')}</button>
+          </form>
+        </details>
+      </section>
+
+      <p class="foot muted">
+        {t('agreement.foot')}
+        <a href={base + 'terms/'}>{t('footer.terms')}</a> · <a href={base + 'privacy/'}>{t('footer.privacy')}</a>
+      </p>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { agreementHtml, type Agreement, type Party } from '../lib/agreements';
+  import { BRIEFS_URL, SUPABASE_ANON_KEY } from '../lib/content';
+
+  const shell = document.querySelector<HTMLElement>('.shell')!;
+  const W: Record<string, string> = JSON.parse(shell.dataset.words ?? '{}');
+  const party: Party = JSON.parse(shell.dataset.party ?? '{}');
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const token = location.hash.slice(1);
+  const api = (init?: RequestInit, query = '') =>
+    fetch(BRIEFS_URL + query, { ...init, headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json', ...init?.headers } });
+
+  let agreement: Agreement & { number: string; title: string; status: string };
+  let whatsapp = '';
+
+  function show(state: 'loading' | 'error' | 'ready') {
+    document.querySelectorAll<HTMLElement>('[data-state]').forEach((el) => {
+      el.hidden = el.dataset.state !== state;
+      el.removeAttribute('aria-busy');
+    });
+  }
+  function fail(message: string) {
+    $('[data-error]').textContent = message;
+    show('error');
+  }
+  const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all);
+  const waLink = (text: string) => (whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}` : '');
+
+  function banner(title: string, text: string, after: boolean, wa = '') {
+    const box = $('[data-banner]');
+    box.hidden = false;
+    $('[data-banner-title]').textContent = title;
+    $('[data-banner-text]').textContent = text;
+    document.querySelectorAll<HTMLElement>('[data-after]').forEach((el) => (el.hidden = !after));
+    const link = $<HTMLAnchorElement>('[data-wa]');
+    link.hidden = !wa;
+    if (wa) link.href = wa;
+  }
+
+  function render() {
+    $('[data-agreement]').innerHTML = agreementHtml(agreement, party);
+    document.title = `${agreement.number} · ${agreement.title}`;
+    const vars = { number: agreement.number, title: agreement.title, reason: agreement.decline_reason ?? '' };
+    $('[data-sign]').hidden = agreement.status !== 'sent';
+    if (agreement.status === 'signed') banner(W.signedTitle, W.signedText, true, waLink(fill(W.waSigned, vars)));
+    else if (agreement.status === 'declined') banner(W.declinedTitle, W.declinedText, false, waLink(fill(W.waDeclined, vars)));
+    else if (agreement.status === 'cancelled') banner(W.cancelled, '', false);
+    else $('[data-banner]').hidden = true;
+  }
+
+  async function load() {
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return fail(W.errIncomplete);
+    let res: Response;
+    try {
+      res = await api(undefined, `?a=${encodeURIComponent(token)}`);
+    } catch {
+      return fail(W.errNetwork);
+    }
+    if (res.status === 410) return fail(W.errExpired);
+    if (!res.ok) return fail(res.status === 404 ? W.errNotFound : W.errNetwork);
+    const data = await res.json();
+    agreement = data.agreement;
+    whatsapp = data.whatsapp ?? '';
+    show('ready');
+    render();
+  }
+
+  /* ---------- signature pad ---------- */
+
+  const pad = $<HTMLCanvasElement>('[data-pad]');
+  const ctx = pad.getContext('2d')!;
+  let drawn = 0;
+  function sizePad() {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const { width, height } = pad.getBoundingClientRect();
+    if (!width) return;
+    pad.width = Math.round(width * ratio);
+    pad.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111';
+    drawn = 0;
+  }
+  let last: { x: number; y: number } | null = null;
+  const point = (e: PointerEvent) => {
+    const r = pad.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    last = point(e);
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#111';
+    ctx.fill();
+    drawn++;
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (!last) return;
+    const p = point(e);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    drawn += Math.hypot(p.x - last.x, p.y - last.y) > 1 ? 1 : 0;
+    last = p;
+  });
+  const stop = () => (last = null);
+  pad.addEventListener('pointerup', stop);
+  pad.addEventListener('pointercancel', stop);
+  $('[data-clear]').addEventListener('click', () => {
+    ctx.clearRect(0, 0, pad.width, pad.height);
+    drawn = 0;
+  });
+  new ResizeObserver(() => {
+    if (!drawn) sizePad();
+  }).observe(pad);
+
+  /* ---------- sign and decline ---------- */
+
+  const signForm = $<HTMLFormElement>('[data-sign-form]');
+  signForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const error = $('[data-sign-error]');
+    const say = (msg: string) => Object.assign(error, { hidden: false, textContent: msg });
+    error.hidden = true;
+    const data = new FormData(signForm);
+    const name = String(data.get('name') ?? '').replace(/\s+/g, ' ').trim();
+    if (name.length < 2) return say(W.errName);
+    if (drawn < 3) return say(W.errSignature);
+    if (data.get('agree') !== 'on') return say(W.errAgree);
+    const button = $<HTMLButtonElement>('[data-sign-submit]');
+    button.disabled = true;
+    button.textContent = W.signing;
+    try {
+      const res = await api({ method: 'POST', body: JSON.stringify({ action: 'sign', a: token, name, signature: pad.toDataURL('image/png'), agree: true }) });
+      const out = await res.json().catch(() => ({}));
+      if (res.status === 409 || res.status === 410) return say(W.errClosed);
+      if (!res.ok) return say(out.error === 'bad_name' ? W.errName : out.error === 'bad_signature' ? W.errSignature : W.errSend);
+      await load();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const wa = $<HTMLAnchorElement>('[data-wa]');
+      if (!wa.hidden) window.open(wa.href, '_blank', 'noopener');
+    } catch {
+      say(W.errSend);
+    } finally {
+      button.disabled = false;
+      button.textContent = W.signButton;
+    }
+  });
+
+  const declineForm = $<HTMLFormElement>('[data-decline-form]');
+  declineForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const error = $('[data-decline-error]');
+    error.hidden = true;
+    const reason = String(new FormData(declineForm).get('reason') ?? '').trim();
+    try {
+      const res = await api({ method: 'POST', body: JSON.stringify({ action: 'decline', a: token, reason }) });
+      if (!res.ok) return Object.assign(error, { hidden: false, textContent: res.status === 409 ? W.errClosed : W.errSend });
+      await load();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      Object.assign(error, { hidden: false, textContent: W.errSend });
+    }
+  });
+
+  $('[data-print]').addEventListener('click', () => window.print());
+  addEventListener('hashchange', () => location.reload());
+  load();
+</script>
+
+<style>
+  .shell {
+    min-height: 100svh;
+    background: var(--bg);
+  }
+  .top {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 72px;
+  }
+  .bar a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  .secure {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--gold-300);
+  }
+  .state {
+    padding-block: 120px;
+    text-align: center;
+  }
+  .state .lead {
+    margin: 0 auto 28px;
+  }
+  .page {
+    max-width: 880px;
+    padding-block: clamp(32px, 5vw, 64px);
+  }
+  .banner {
+    margin-bottom: 24px;
+    padding: 20px 22px;
+    border-radius: 16px;
+    border: 1.5px solid var(--accent);
+    background: var(--surface);
+  }
+  .banner h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+  }
+  .banner p {
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 8px 0 0;
+  }
+  .agreement {
+    padding: clamp(20px, 4vw, 44px);
+  }
+  .sign {
+    margin-top: 24px;
+    padding: clamp(20px, 4vw, 36px);
+  }
+  .sign h2 {
+    margin: 0 0 6px;
+  }
+  .sign form {
+    display: grid;
+    gap: 18px;
+    margin-top: 18px;
+  }
+  .field {
+    display: grid;
+    gap: 8px;
+  }
+  label,
+  .label {
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  input,
+  textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--field-bg);
+    color: var(--text);
+    font: 1rem var(--font-body);
+  }
+  input:focus,
+  textarea:focus {
+    border-color: var(--accent);
+  }
+  .pad-wrap {
+    position: relative;
+  }
+  .pad {
+    display: block;
+    width: 100%;
+    height: 170px;
+    border-radius: var(--radius-sm);
+    border: 1.5px dashed var(--border);
+    background: #fff;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .clear {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.85rem;
+    background: #fff;
+    color: #111;
+    border-color: #ccc;
+  }
+  .check {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .check input {
+    width: 22px;
+    min-height: 22px;
+    height: 22px;
+    margin-top: 1px;
+    flex: none;
+    accent-color: var(--amber);
+  }
+  .error {
+    margin: 0;
+    color: #ff8a80;
+    font-weight: 600;
+  }
+  .decline {
+    margin-top: 24px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .decline summary {
+    cursor: pointer;
+    color: var(--text-muted);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .decline form {
+    margin-top: 8px;
+  }
+  .foot {
+    margin-top: 32px;
+    font-size: 0.85rem;
+  }
+  @media print {
+    .top,
+    .banner,
+    .sign,
+    .foot {
+      display: none !important;
+    }
+    .shell,
+    .page {
+      background: #fff;
+      color: #000;
+      padding: 0;
+      max-width: none;
+    }
+    .agreement {
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      background: #fff;
+    }
+  }
+</style>
