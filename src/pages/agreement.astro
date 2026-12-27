@@ -16,7 +16,7 @@ const words = Object.fromEntries(
     .filter((k) => k.startsWith('agreement.'))
     .map((k) => [k.slice('agreement.'.length), t(k)]),
 );
-const party = { brand: site.brand, owner: site.owner, location: site.location, phone: site.phone, email: site.email };
+const party = { brand: site.brand, owner: site.owner, location: site.location, phone: site.phone, email: site.email, logo: `${base}brand/leaf-mark.png` };
 ---
 <Base title="Your agreement" noindex bare>
   <Fragment set:html={`<style>${AGREEMENT_CSS}</style>`} />

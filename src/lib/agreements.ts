@@ -448,7 +448,7 @@ export function textHtml(text: string) {
     .join('');
 }
 
-export type Party = { brand: string; owner: string; location: string; phone: string; email: string };
+export type Party = { brand: string; owner: string; location: string; phone: string; email: string; logo?: string };
 
 /** The whole agreement as HTML: parties, project, scope, clauses and signatures. */
 export function agreementHtml(a: Agreement, us: Party) {
@@ -475,9 +475,16 @@ export function agreementHtml(a: Agreement, us: Party) {
     : '<p class="muted">Not signed yet.</p>';
   return `
     <header class="ag-head">
-      <p class="ag-kicker">Service agreement${a.number ? ` · ${escHtml(a.number)}` : ''}</p>
-      <h1 class="ag-title">${escHtml(a.title)}</h1>
-      ${a.service ? `<p class="muted">${escHtml(a.service)}</p>` : ''}
+      <div class="ag-letterhead">
+        <div class="ag-brand">
+          ${us.logo ? `<span class="ag-logo"><img src="${escHtml(us.logo)}" alt="" width="26" height="20" /></span>` : ''}
+          <span class="ag-brand-name">${escHtml(us.brand)}</span>
+        </div>
+        ${a.number ? `<p class="ag-docno">Ref ${escHtml(a.number)}</p>` : ''}
+      </div>
+      <h1 class="ag-doctype">Service Agreement</h1>
+      <p class="ag-doc-title">${escHtml(a.title)}</p>
+      ${a.service ? `<p class="muted ag-doc-sub">${escHtml(a.service)}</p>` : ''}
     </header>
     <div class="ag-parties">
       <div><p class="ag-label">Between</p><p>${ours}</p></div>
@@ -503,8 +510,16 @@ export function agreementHtml(a: Agreement, us: Party) {
 export const AGREEMENT_CSS = `
 .agreement { line-height: 1.6; }
 .agreement .muted { color: var(--text-muted); }
-.agreement .ag-kicker { margin: 0; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
-.agreement .ag-title { margin: 6px 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); line-height: 1.15; }
+.agreement .ag-head { margin: 0 0 30px; }
+.agreement .ag-letterhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
+.agreement .ag-brand { display: inline-flex; align-items: center; gap: 12px; }
+.agreement .ag-logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: #161616; flex: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.agreement .ag-logo img { width: 26px; height: auto; display: block; }
+.agreement .ag-brand-name { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.01em; color: var(--text); }
+.agreement .ag-docno { margin: 0; font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.agreement .ag-doctype { text-align: center; margin: 24px 0 6px; font-size: clamp(1.5rem, 3.2vw, 2.1rem); letter-spacing: .05em; text-transform: uppercase; font-weight: 800; line-height: 1.1; }
+.agreement .ag-doc-title { text-align: center; margin: 0; font-size: 1.15rem; font-weight: 600; }
+.agreement .ag-doc-sub { text-align: center; margin: 4px 0 0; }
 .agreement .ag-parties { display: grid; gap: 16px; margin: 28px 0; }
 @media (min-width: 640px) { .agreement .ag-parties { grid-template-columns: 1fr 1fr; } }
 .agreement .ag-parties > div, .agreement .ag-sign { padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; }
@@ -528,8 +543,11 @@ export const AGREEMENT_CSS = `
 @media print {
   .agreement { color: #000; }
   .agreement .muted, .agreement .ag-label, .agreement .ag-summary dt { color: #444; }
-  .agreement .ag-kicker, .agreement .ag-clauses > li::marker { color: #000; }
+  .agreement .ag-clauses > li::marker { color: #000; }
+  .agreement .ag-brand-name, .agreement .ag-doctype, .agreement .ag-doc-title { color: #000; }
+  .agreement .ag-letterhead { border-bottom-color: #000; }
+  .agreement .ag-logo { background: #161616; }
   .agreement .ag-summary div { background: #f2f2f2; }
   .agreement .ag-parties > div, .agreement .ag-sign { border-color: #bbb; }
-  .agreement .ag-clauses > li, .agreement .ag-sign { break-inside: avoid; }
+  .agreement .ag-head, .agreement .ag-clauses > li, .agreement .ag-sign { break-inside: avoid; }
 }`;

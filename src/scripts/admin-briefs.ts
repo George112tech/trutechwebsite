@@ -66,7 +66,7 @@ async function settings(ctx: Ctx): Promise<{ terms: Defaults; party: Party; raw:
       revisions: Number.isFinite(Number(a.revisions)) ? Number(a.revisions) : DEFAULT_TERMS.revisions,
       extraRevisionFee: a.extraRevisionFee == null || a.extraRevisionFee === '' ? null : Number(a.extraRevisionFee),
     },
-    party: { brand: 'Trutech Business', owner: s.owner ?? '', location: s.location ?? 'Ghana', phone: s.phone ?? '', email: s.email ?? '' },
+    party: { brand: 'Trutech Business', owner: s.owner ?? '', location: s.location ?? 'Ghana', phone: s.phone ?? '', email: s.email ?? '', logo: `${ctx.site}brand/leaf-mark.png` },
   };
 }
 
