@@ -40,8 +40,12 @@ level security enforces this in the database. The first sign-in with a temporary
 - Pages are static and built from Supabase. On the Work page, project pages and the home page's Selected work, the
   browser also fetches the current projects and redraws them if they changed, so admin edits show straight away. A new
   project's page is drawn by `404.html` until the next build.
-- Cloudflare Pages rebuilds the site whenever `main` changes. Contact details and settings edited in the admin are
-  baked into the pages at the next build (you can also start one from Cloudflare: Deployments → Retry deployment).
+- Contact details and social links (footer, Contact page) and site text are also redrawn in the browser from the
+  current settings (`src/scripts/contact.ts`, `src/scripts/texts.ts`), so they show as soon as they're saved.
+- Cloudflare Pages rebuilds the site whenever `main` changes. With a Cloudflare deploy hook saved in the admin
+  (Settings → Automatic site updates), Supabase also rebuilds it when content changes: a cron job checks
+  `site_content_version()` every 2 minutes and calls the hook once nothing has been edited for 2 minutes
+  (`supabase/migrations/20261228120000_cloudflare_rebuild.sql`).
 
 ## Client links
 A client opens `/client/#<token>`. The page calls the `client-portal` edge function

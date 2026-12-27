@@ -6,6 +6,7 @@ import { CENTRED, CLIENT_PORTAL_URL, photoPos, photoPosStyle, STATUSES, SUPABASE
 import { esc } from '../lib/render';
 import { DEFAULTS, GROUPS, type Field } from '../lib/texts';
 import { agreementDetail, agreementList, briefDetail, briefList, briefSettings, updateBriefBadge, wireBriefSettings, type Ctx } from './admin-briefs';
+import { rebuildSettings, rebuildStatus, wireRebuild } from './admin-rebuild';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'trutech-admin' },
@@ -1154,12 +1155,16 @@ function placeAboutPhoto(s: Record<string, any>) {
 }
 
 async function settingsForm() {
-  const [{ data, error }, keys] = await Promise.all([sb.from('site_settings').select('data').eq('id', 1).maybeSingle(), paymentKeys()]);
+  const [{ data, error }, keys, rebuild] = await Promise.all([
+    sb.from('site_settings').select('data').eq('id', 1).maybeSingle(),
+    paymentKeys(),
+    rebuildStatus(ctx),
+  ]);
   if (error) throw error;
   const s: Record<string, any> = data?.data ?? {};
   let socials: Social[] = Array.isArray(s.socials) ? s.socials : [];
   main().innerHTML = `
-    <div class="head"><div><h1>Settings</h1><p class="hint">Shown on the Contact page, the footer and the About page. Changes appear on the site within about 15 minutes.</p></div></div>
+    <div class="head"><div><h1>Settings</h1><p class="hint">Shown on the Contact page, the footer and the About page. Changes show on the site as soon as you save.</p></div></div>
     <section class="card panel"><h2>Profile photo</h2>
       <p class="hint">Shown at the top of the home page. It changes on the site as soon as you upload it. For the look in the design, use a photo of you with the background removed (a PNG with a transparent background, for example from the Background Remover in Canva).</p>
       <div class="profile" data-photo="photo"></div>
@@ -1191,6 +1196,7 @@ async function settingsForm() {
       <p class="error" role="alert" data-error hidden></p>
       <div class="actions sticky-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
     </form>
+    ${rebuild ? rebuildSettings(rebuild) : ''}
     <section class="card panel" data-paykeys><h2>Online payments</h2>
       <p class="hint">For final deliveries where the client pays before downloading (Client work → a link → Details). Keys are stored on the server, used only there, and never shown again: only their last 4 characters.</p>
       ${keys ? paymentSettings(keys) : '<p class="note-warn">Online payments aren’t switched on yet: the database update for payments hasn’t been run on Supabase.</p>'}
@@ -1198,6 +1204,7 @@ async function settingsForm() {
     ${keys && 'tally_signing_secret' in keys ? briefSettings(s, keys.tally_signing_secret) : ''}`;
   wirePaymentSettings();
   wireBriefSettings(ctx);
+  wireRebuild(ctx);
   // Each photo is saved on its own, straight after upload, so it never waits
   // for the rest of the form.
   const photoNames: Record<string, string> = { photo: 'Profile photo', aboutPhoto: 'About photo' };
@@ -1311,7 +1318,7 @@ async function settingsForm() {
     error.hidden = true;
     socials = next.socials;
     draw();
-    toast('Settings saved. The site updates within about 15 minutes.');
+    toast('Settings saved. They show on the site straight away.');
   });
 }
 
@@ -1345,7 +1352,7 @@ async function textsForm() {
   };
   main().innerHTML = `
     <div class="head"><div><h1>Site text</h1>
-      <p class="hint">Every piece of text on the website, page by page. Change what you like and press Save: most text changes on the site straight away, and everything is updated within about 15 minutes. Press “Use original” to go back to the first wording.</p></div></div>
+      <p class="hint">Every piece of text on the website, page by page. Change what you like and press Save: it shows on the site straight away (page titles and link previews update when the site is rebuilt: automatic once Cloudflare is connected in Settings). Press “Use original” to go back to the first wording.</p></div></div>
     <div class="field tx-search"><label for="tx-search">Find text</label>
       <input id="tx-search" type="search" placeholder="Type a word you see on the site, such as “Reality” or “WhatsApp”" data-search /></div>
     <p class="hint" data-search-none hidden>No text matches that search.</p>
@@ -1416,7 +1423,7 @@ async function textsForm() {
     for (const k of Object.keys(saved)) delete saved[k];
     Object.assign(saved, texts);
     boxes().forEach(refresh);
-    toast('Text saved. The site shows it within about 15 minutes; most of it straight away.');
+    toast('Text saved. It shows on the site straight away.');
   });
 }
 

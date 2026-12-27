@@ -4,9 +4,10 @@ import PageHero from '../components/PageHero.astro';
 import Text from '../components/Text.astro';
 import Base from '../layouts/Base.astro';
 import { t } from '../lib/t';
-import { site, whatsappLink } from '../site';
+import { contactWaysHTML } from '../lib/contact';
+import { site } from '../site';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const hasChannel = Boolean(site.email || site.whatsapp);
+const hello = t('brand.whatsappHello');
 ---
 <Base title={t('contact.eyebrow')} description={t('contact.lead')}>
   <PageHero eyebrow="contact.eyebrow" title="contact.title" lead="contact.lead">
@@ -40,34 +41,20 @@ const hasChannel = Boolean(site.email || site.whatsapp);
           <textarea id="message" name="message" rows="6" required placeholder={t('contact.placeholder')}></textarea>
           <p class="hint"><Text k="contact.hint" /> <a href={base + 'privacy/'}><Text k="contact.privacy" /></a></p>
         </div>
-        {
-          hasChannel ? (
-            <div class="actions">
-              {site.whatsapp && (
-                <button class="btn btn-primary" type="submit" value="whatsapp">
-                  <Icon name="whatsapp" /> <Text k="contact.whatsapp" />
-                </button>
-              )}
-              {site.email && (
-                <button class="btn btn-ghost" type="submit" value="email">
-                  <Icon name="mail" /> <Text k="contact.email" />
-                </button>
-              )}
-            </div>
-          ) : (
-            <Text as="p" class="notice" role="status" k="contact.notice" />
-          )
-        }
+        {/* Buttons for the channels that are set; src/scripts/contact.ts updates them if Settings change. */}
+        <div class="actions" data-contact-actions hidden={!site.email && !site.whatsapp}>
+          <button class="btn btn-primary" type="submit" value="whatsapp" hidden={!site.whatsapp}>
+            <Icon name="whatsapp" /> <Text k="contact.whatsapp" />
+          </button>
+          <button class="btn btn-ghost" type="submit" value="email" hidden={!site.email}>
+            <Icon name="mail" /> <Text k="contact.email" />
+          </button>
+        </div>
+        <Text as="p" class="notice" role="status" k="contact.notice" data-contact-notice hidden={Boolean(site.email || site.whatsapp)} />
       </form>
       <div class="reveal ways-col">
         <Text as="h2" k="contact.ways" />
-        <ul class="ways">
-          {site.email && <li><a href={`mailto:${site.email}`}><Icon name="mail" /> {site.email}</a></li>}
-          {site.phone && <li><a href={`tel:${site.phone.replace(/\s/g, '')}`}><Icon name="phone" /> {site.phone}</a></li>}
-          {site.whatsapp && <li><a href={whatsappLink()} target="_blank" rel="noopener" aria-label={`WhatsApp: ${site.whatsappName}`}><Icon name="whatsapp" /> WhatsApp · {site.whatsappName}</a></li>}
-          <li class="muted"><Icon name="pin" /> {site.location}</li>
-          {site.socials.map((s) => <li><a href={s.url} target="_blank" rel="me noopener" aria-label={`${s.label}: ${s.handle}`}><Icon name={s.icon} /> {s.label} · {s.handle}</a></li>)}
-        </ul>
+        <ul class="ways" data-contact="contact-ways" data-hello={hello} set:html={contactWaysHTML(site, hello)} />
       </div>
     </div>
   </section>
@@ -143,6 +130,11 @@ const hasChannel = Boolean(site.email || site.whatsapp);
     color: var(--text-muted);
     margin: 0;
   }
+  .actions[hidden],
+  .actions [hidden],
+  .notice[hidden] {
+    display: none;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -164,8 +156,9 @@ const hasChannel = Boolean(site.email || site.whatsapp);
     display: grid;
     gap: 6px;
   }
-  .ways li,
-  .ways a {
+  /* :global so the list still looks right after src/scripts/contact.ts redraws it. */
+  .ways :global(li),
+  .ways :global(a) {
     display: inline-flex;
     align-items: center;
     gap: 12px;
@@ -174,7 +167,7 @@ const hasChannel = Boolean(site.email || site.whatsapp);
     font-weight: 500;
     overflow-wrap: anywhere;
   }
-  .ways a:hover {
+  .ways :global(a:hover) {
     color: var(--accent);
   }
 </style>
