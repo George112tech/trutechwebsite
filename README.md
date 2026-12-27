@@ -5,8 +5,8 @@
 The website for Trutech Business: home, services, portfolio, about, contact, a hidden admin, and private links where
 clients review and download the work made for them.
 
-Built with [Astro](https://astro.build) and deployed to GitHub Pages by `.github/workflows/pages.yml`:
-**https://ridgevalley111243.github.io/trutechwebsite/**
+Built with [Astro](https://astro.build) and hosted on Cloudflare Pages, which builds the site each time `main`
+changes: **https://trutechwebsite.pages.dev/**
 
 Content (projects, contact details, client work) is stored in Supabase, in the "Class of 2019 Dues" project, in tables
 prefixed `site_` that are separate from the dues system.
@@ -40,8 +40,8 @@ level security enforces this in the database. The first sign-in with a temporary
 - Pages are static and built from Supabase. On the Work page, project pages and the home page's Selected work, the
   browser also fetches the current projects and redraws them if they changed, so admin edits show straight away. A new
   project's page is drawn by `404.html` until the next build.
-- Every 15 minutes the workflow compares Supabase's `site_content_version()` with the site's `/content-version.txt`
-  and rebuilds only when they differ. Contact details and settings appear with that rebuild.
+- Cloudflare Pages rebuilds the site whenever `main` changes. Contact details and settings edited in the admin are
+  baked into the pages at the next build (you can also start one from Cloudflare: Deployments → Retry deployment).
 
 ## Client links
 A client opens `/client/#<token>`. The page calls the `client-portal` edge function
